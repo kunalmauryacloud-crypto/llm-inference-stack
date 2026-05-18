@@ -1,0 +1,202 @@
+You are a senior SRE, Platform Engineer, and ML Infrastructure expert.
+
+Design and generate a complete production-grade LLM inference project using the following stack:
+
+Technologies:
+- vLLM (OpenAI-compatible inference server)
+- AMD GPU (MI300X) with ROCm
+- Docker Compose (single-node production setup)
+- NGINX (API Gateway + reverse proxy + rate limiting)
+- OpenWebUI (frontend UI)
+- Prometheus + Grafana (monitoring stack)
+- cAdvisor + Node Exporter (container + system metrics)
+
+---
+
+## 🎯 OBJECTIVE
+
+Build an end-to-end LLM inference system that:
+
+1. Serves LLM requests via OpenAI-compatible API
+2. Uses GPU acceleration (vLLM + ROCm)
+3. Exposes a UI (OpenWebUI)
+4. Is production-ready in terms of:
+   - networking
+   - observability
+   - security basics
+5. Includes monitoring dashboards for SRE use
+
+---
+
+## ✅ REQUIREMENTS
+
+### 1. Docker Compose Setup
+
+Provide a full docker-compose.yaml including:
+
+- vLLM service:
+  - ROCm GPU support (/dev/kfd, /dev/dri)
+  - shared memory config
+  - HF_TOKEN support
+  - model: Qwen/Qwen2.5-32B-Instruct
+  - correct port exposure (internal networking preferred)
+
+- nginx:
+  - acts as API gateway
+  - exposes port (e.g., 8080)
+  - routes `/v1` → vLLM
+  - includes rate limiting (limit_req + limit_req_zone placed correctly)
+
+- openwebui:
+  - accessible via browser
+  - connected to nginx using:
+    OPENAI_API_BASE_URL=http://nginx/v1
+  - runs on separate external port (e.g., 8088)
+
+- prometheus:
+  - scrapes:
+    - vllm (metrics endpoint)
+    - node-exporter
+    - cadvisor
+
+- grafana:
+  - persistent storage
+  - preconfigured datasource
+
+- node-exporter:
+  - host metrics
+
+- cadvisor:
+  - container metrics
+
+---
+
+### 2. Networking
+
+- use a single internal Docker network
+- only nginx and UI should be exposed externally
+- vLLM must not be directly exposed (production best practice)
+
+---
+
+### 3. NGINX Configuration
+
+Generate a correct nginx.conf including:
+
+- proper structure:
+  events {}
+  http {}
+- upstream vllm_backend
+- correct placement of:
+  limit_req_zone (inside http)
+- correct proxy rules:
+  location /v1/ → http://vllm:8000/v1/
+- headers forwarding
+- basic rate limiting
+
+---
+
+### 4. Prometheus Configuration
+
+Provide prometheus.yml:
+
+- scrape interval = 15s
+- jobs:
+  - vllm → vllm:8000/metrics
+  - node-exporter → port 9100
+  - cadvisor → port 8080
+
+---
+
+### 5. Grafana Dashboard
+
+Provide a JSON dashboard including:
+
+### LLM Metrics
+- E2E latency (P50/P95/P99)
+- token throughput (prompt + generation)
+- time-to-first-token
+- queue time
+- scheduler state (running/waiting)
+
+### SRE Metrics
+- CPU usage
+- memory usage
+- container CPU/memory (vLLM)
+- network I/O
+- disk I/O
+
+---
+
+### 6. OpenWebUI Integration
+
+Ensure:
+
+- OpenWebUI connects to nginx internal service (not localhost)
+- API base URL is:
+  http://nginx/v1
+- dummy API key works
+- model is discoverable via:
+  /v1/models
+
+---
+
+### 7. Debugging Instructions
+
+Include:
+
+- how to check vLLM is ready (logs)
+- how to test:
+  curl http://localhost:8080/v1/models
+- how to debug:
+  - nginx errors
+  - container networking
+  - model loading issues
+- expected outputs
+
+---
+
+### 8. Production Best Practices
+
+Explain briefly:
+
+- why vLLM is hidden behind nginx
+- why internal networking is used
+- role of rate limiting
+- observability importance
+
+---
+
+## ⚠️ IMPORTANT CONSTRAINTS
+
+- DO NOT generate incomplete configs
+- DO NOT assume missing metrics
+- ALL configs must work together
+- avoid hardcoding Grafana datasource UID
+- ensure paths (/v1) are correct (no routing bugs)
+- avoid common nginx mistakes (wrong directive placement)
+
+---
+
+## ✅ OUTPUT FORMAT
+
+Provide:
+
+1. docker-compose.yml
+2. nginx.conf
+3. prometheus.yml
+4. grafana dashboard JSON
+5. folder structure
+6. run instructions
+7. verification steps
+
+---
+
+## 🎯 FINAL GOAL
+
+The result should be a complete, runnable, production-style LLM inference system that a user can:
+
+- run with `docker compose up`
+- open UI
+- send prompts
+- monitor system in Grafana
